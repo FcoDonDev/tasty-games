@@ -104,6 +104,17 @@ src/games/solitario/
   serialize/parse, blob inválido → null, restore recalcula `stuck`).
 - E2E web: `pnpm e2e:web` — drag legal, snap-back ilegal, victoria forzada → récord + ScoreBoard, salir; auto-move (doble tap, doble tap humano con pausa, clic derecho, clic derecho durante drag no mueve); auto-resume (la partida en curso se restaura tras recargar); setting tamaño del contenido (`solitario.contentScale.web.spec.ts`: aplica al instante, persiste tras recargar, drag con Grande activo candea geometría/hit-testing); landscape (`solitario.landscape.web.spec.ts`, viewport 740×360): rail a la izquierda, carta >60px, sin scroll, drag legal en modo rail.
 
+**Trampas de implementación y de specs:**
+
+- **Stock como Pressable:** la carta top del stock se renderiza DENTRO del
+  Pressable con `pointerEvents="none"`; como hermana absoluta bloquearía el
+  tap (hit-testing nativo).
+- **Landscape en E2E:** el alto del tablero es casi igual en portrait y
+  landscape (en portrait limita el ancho, en landscape el alto). Para candear
+  el modo rail asertar el **tamaño de carta** (48→71px) y la posición/ancho
+  del rail (x del botón salir < x del tablero, ancho ≤ 64), nunca el alto del
+  tablero.
+
 **Labels a11y estables** (selectores de Playwright/Maestro): `solitario-card-<id>`,
 `solitario-tableau-<i>`, `solitario-foundation-<i>`, `solitario-stock`,
 `solitario-waste`, `modal-victoria-solitario`, `modal-derrota-solitario`,

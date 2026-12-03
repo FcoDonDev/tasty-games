@@ -39,7 +39,8 @@ horizontal que el lock nativo impedía.
 - Cartas: 45→48px en portrait (PADDING 8→4, GAP 4→2 en `layout.ts`) y ~71px
   en landscape (limitado por `alto/4.6`).
 - El alto de contenido del tablero es casi igual en ambas orientaciones: la
-  ganancia del modo rail es el tamaño de carta (ver GOTCHAS).
+  ganancia del modo rail es el tamaño de carta (ver
+  `src/games/solitario/README.md`, trampas de specs).
 - Opción descartada: unlock global (damas/memorice rotarían sin layout
   landscape) y detección por UA/pointer (frágil).
 - iPad: el lock nativo exige deshabilitar split view (`requireFullScreen`);

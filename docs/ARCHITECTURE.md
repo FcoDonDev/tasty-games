@@ -133,7 +133,8 @@ atrás si hay stack; si la pantalla se abrió directo (deep link/recarga), hace
 
 - [`docs/adr/`](adr/README.md) — decisiones de diseño transversales.
 - [`docs/UI-UX.md`](UI-UX.md) — gate de animación, reglas de layout y motion.
-- [`docs/GOTCHAS.md`](GOTCHAS.md) — lecciones técnicas del toolchain.
+- [`docs/GOTCHAS.md`](GOTCHAS.md) — lecciones técnicas reproducibles (índice de síntomas).
+- [`docs/PRACTICAS-STACK.md`](PRACTICAS-STACK.md) — reglas preventivas de Reanimated/Worklets/RNGH.
 - [`docs/ROADMAP.md`](ROADMAP.md) — trabajo pendiente (Fase E, deudas).
 - `src/games/<id>/README.md` — documentación técnica por juego.
 - `src/games/<id>/RULES.md` — reglas implementadas (para QA).

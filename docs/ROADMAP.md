@@ -149,8 +149,8 @@ el Android más lento soportado (Expo Go / simulador no cuentan):
 - [ ] **React #418 (hydration mismatch)** en consola web: el HTML pre-renderizado
       difiere del primer render cliente (récords leídos de localStorage/sqlite
       durante el render inicial). No bloquea: React se recupera. Mitigación
-      típica: posponer la lectura de récords a un `useEffect`. Ver
-      `docs/GOTCHAS.md`.
+      típica: posponer la lectura de récords a un `useEffect`. Ocurre en
+      cualquier hosting del export estático (minificado).
 - [ ] Refactor opcional: extraer `mulberry32` a `src/core/` (hoy duplicado en
       cada juego que lo usa, por la regla de aislamiento entre juegos).
 - [ ] Pendiente de definición: score/persistencia e IA para damas (revocaría

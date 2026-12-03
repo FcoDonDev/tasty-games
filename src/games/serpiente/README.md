@@ -17,7 +17,10 @@ propio 20×20, velocidad progresiva, especial cada 5 comidas.
   - **Costura del wrap (D22)**: render toroidal — nodos que cruzan la
     costura con gemela entrante (±tablero) y clip `overflow:hidden` solo en
     el contenido del tablero; midpoints torus (alias 0 o W, nunca el
-    promedio de celdas opuestas). Cruce continuo, sin salto.
+    promedio de celdas opuestas). Cruce continuo, sin salto. Anillos,
+    vignettes y popups quedan FUERA del clip (asoman del borde). Las gemelas
+    de la costura van SIN `accessibilityLabel` (solo la base candea a11y; si
+    no, strict violation en Playwright/RNTL).
   - **Ring del especial (D18)**: arco de depletion (dos mitades + rotación,
     `arcAngles` puro) en vez de texto; el a11y anuncia los segundos.
   - Ondulación `slither` 1800 ms, pulso de comida 800 ms, popup deriva 750 ms.

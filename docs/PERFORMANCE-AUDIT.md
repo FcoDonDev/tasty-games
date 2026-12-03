@@ -429,7 +429,7 @@ Los resultados históricos de `docs/adr/0011-metricas-performance.md:37-57` son 
 
 Existen referencias a `PLAN-PERFORMANCE.md` en:
 
-- `docs/GOTCHAS.md:142-163`.
+- `docs/GOTCHAS.md` (sección de performance; reorganizada el 2026-12-03 — las prácticas quedaron en §1 y §8 y el protocolo de medición en `AGENTS.md`).
 - `src/core/perf/index.ts:1-4`.
 - `src/core/ui/sound.ts:58-63`.
 - `src/core/ui/drag/useDraggable.ts:15-17`.

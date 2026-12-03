@@ -8,7 +8,8 @@ Aplicación con múltiples juegos 2d simples (Web + Android) — Expo SDK 57 / E
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Arquitectura: contrato de juego, registro, estado, persistencia dual, drag & drop, UI compartida, deploy |
 | [`docs/adr/`](docs/adr/README.md) | Decisiones de diseño transversales (ADRs) |
 | [`docs/UI-UX.md`](docs/UI-UX.md) | Reglas de animación, layout, haptics y verificación visual |
-| [`docs/GOTCHAS.md`](docs/GOTCHAS.md) | Lecciones técnicas del toolchain (RN, Reanimated, Jest, Playwright, Metro) |
+| [`docs/GOTCHAS.md`](docs/GOTCHAS.md) | Lecciones técnicas reproducibles, con índice de síntomas (RN, Reanimated, Jest, Playwright, Metro, audio) |
+| [`docs/PRACTICAS-STACK.md`](docs/PRACTICAS-STACK.md) | Reglas preventivas oficiales de Reanimated / Worklets / Gesture Handler, contrastadas con nuestras versiones |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | Trabajo pendiente (Fase E Android, deudas) |
 | [`docs/PERFORMANCE-AUDIT.md`](docs/PERFORMANCE-AUDIT.md) | Auditoría de performance (análisis estático) |
 | [`docs/PERFORMANCE-BASELINE.md`](docs/PERFORMANCE-BASELINE.md) | Baseline de performance web: comando, prerequisitos, métricas e interpretación |

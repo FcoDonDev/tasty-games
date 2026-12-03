@@ -12,7 +12,8 @@ node scripts/e2e.mjs -- src/core/__e2e__/performance.web.spec.ts
 
 - El spec está condicionado: sin `PERF_BASELINE=1` los tests la omiten saltean (la suite funcional estándar nunca los corre).
 - **`PERF_PROFILE`** (default `instrumented-profiling`): el orquestador deriva de aquí los envs de export (`EXPO_PUBLIC_PERF_METRICS=1` + `EXPO_PUBLIC_PERF_PROFILING=1`); no hay que escribirlos a mano. `PERF_PROFILE=instrumented` corre el build estándar (sin `render.board`).
-- **No combinar con `CI=1`**: la config de Playwright levantaría su propio server y colisionaría con el del orquestador.
+- **No combinar con `CI=1`**: la config de Playwright levantaría su propio server y colisionaría con el del orquestador (`reuseExistingServer: !process.env.CI`). Para worktrees paralelos sí usar `E2E_PORT`.
+- **Trampas del harness** (`performance.web.spec.ts`): tras morir, el EndOverlay tapa el botón salir del HUD → salir con `.or()` entre `modal-fin-<id>` y `salir-<id>` (eligiendo `fin-salir-<id>` si hay overlay), si no el click cuelga hasta el timeout; la tabla resumen explota con `JSON.parse('')` si un escenario abortó y dejó el JSONL vacío → `filter(Boolean)` al leerlo.
 - Duración con los defaults: ~15-25 min por escenario (155 corridas) → **3-4 h en total**. Correr en máquina idle.
 
 ## Perfil por defecto y rutas de artifacts
