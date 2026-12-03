@@ -75,7 +75,8 @@ texto/estilo, un color, fix simple con su test, ajuste en un solo módulo.
 
 | Tipo de hallazgo | Destino |
 |---|---|
-| Lección técnica reproducible (RN, Reanimated, Jest, Playwright, Metro) | `docs/GOTCHAS.md` |
+| Lección técnica reproducible (RN, Reanimated, Jest, Playwright, Metro) | `docs/GOTCHAS.md` (formato síntoma → causa → **Fix**, + fila en su índice de síntomas) |
+| Regla preventiva oficial de una librería (no vivida aún) | `docs/PRACTICAS-STACK.md` |
 | Decisión de diseño transversal (qué y por qué) | ADR nuevo en `docs/adr/` |
 | Detalle técnico de un juego | `src/games/<id>/README.md` |
 | Trabajo pendiente / deuda | `docs/ROADMAP.md` |
@@ -192,13 +193,45 @@ curl -s -o /dev/null -w "%{http_code}" --max-time 3 http://127.0.0.1:4173/   # 0
 | El E2E se aborta a mitad de corrida | el usuario/cancelación mató al orquestador pero no a su `serve` | detener huérfano por PID y reintentar `node scripts/e2e.mjs` (no matar nada a mano sin PID) |
 | La llamada de bash con `... & echo $!` expira por timeout | la shell espera el stdout del job | el proceso sigue vivo (setsid): verificar puerto con `curl` y guardar el PID con `lsof` si hace falta |
 | "Te colgaste" repetido con e2e/serve | llamadas re-lanzando servers sobre un puerto ocupado | siempre: `curl` al puerto primero → `lsof` por PID → `kill` → relanzar |
+| Síntomas imposibles (motor nuevo + UI vieja) o `ERR_CONNECTION_REFUSED` masivo a mitad de suite | otro **worktree** corre `e2e.mjs` en :4173: se reutiliza su `dist/` y su cleanup mata el server | `ps -o cmd -p $(lsof -t -i :4173)`; si es de otro worktree NO matarlo: correr con `E2E_PORT=4183 node scripts/e2e.mjs` (orquestador y `playwright.config.ts` leen la misma variable) |
 
 Nunca relanzar `serve`/`e2e.mjs` sin haber confirmado con `curl` que el puerto está libre o que el servidor existente sirve el `dist/` recién exportado.
 
+## Skills de agente y fuentes de documentación
+
+**Skills instaladas** (en `.opencode/skills/`, gitignored): `expo-overview`,
+`expo-animation`, `expo-router`, `expo-upgrade` ([expo/skills](https://github.com/expo/skills)).
+Si faltan, instalarlas (commit fijado `a857fb5`; solo copia las ausentes):
+
+**Precedencia: este AGENTS.md gana sobre cualquier skill.** En particular las
+skills de Expo piden correr todo vía `npx --yes @expo/agent-cli@latest` (CLI
+experimental, sin versión fijada) — en este repo NO:
+
+- Comandos Expo: `pnpm exec expo <cmd>`; paquetes: `pnpm exec expo install <pkg>` (ver Comandos).
+- No ejecutar `@expo/agent-cli` (ni `agents:setup`, `feedback`, `navigate`) ni `eas-cli` sin OK explícito del usuario: el `feedback` envía datos del proyecto/entorno a Expo.
+- Docs versionadas por SDK: usar las URLs fijadas (`https://docs.expo.dev/versions/v57.0.0/...`), no `latest`.
+
+**Reanimated / Worklets / Gesture Handler:** antes de escribir animaciones o
+gestos, leer [`docs/PRACTICAS-STACK.md`](docs/PRACTICAS-STACK.md) (reglas
+oficiales de Software Mansion contrastadas con nuestras versiones; incluye la
+trampa `runOnJS` de Reanimated vs `Gesture.*().runOnJS(true)` de RNGH).
+
+**Fuentes de documentación para LLMs** (`llms.txt` oficiales, verificadas 2026-12-03 —
+preferirlas al conocimiento previo del modelo, que suele estar desactualizado en Expo SDK 57 / Reanimated 4):
+
+- Expo: https://docs.expo.dev/llms.txt (completo: `llms-full.txt`; incluye "common misconceptions")
+- Reanimated: https://docs.swmansion.com/react-native-reanimated/llms.txt
+- Gesture Handler: https://docs.swmansion.com/react-native-gesture-handler/llms.txt — documenta la **v3** por defecto; el repo usa **v2** (`~2.32`): usar las páginas `docs/legacy-gestures/*`
+- React Native: https://reactnative.dev/llms.txt
+- Zustand: https://zustand.docs.pmnd.rs/llms.txt
+- Jest y Playwright no publican `llms.txt` (404): usar sus docs versionadas.
+
 ## Gotchas del toolchain
 
-Más lecciones técnicas (RN/RNW, Reanimated, Jest, Playwright, Metro) en [`docs/GOTCHAS.md`](docs/GOTCHAS.md). Las más frecuentes:
+Ante un error o comportamiento raro, buscar primero en el **índice de síntomas**
+de [`docs/GOTCHAS.md`](docs/GOTCHAS.md) (lecciones reproducibles: RN/RNW,
+Reanimated/gestos, TypeScript, Jest, Playwright, Metro/Expo, audio). Reglas
+preventivas de Reanimated/Worklets/RNGH en [`docs/PRACTICAS-STACK.md`](docs/PRACTICAS-STACK.md).
 
-- Reanimated 4 requiere New Architecture (default en SDK 57, no desactivar) y `react-native-worklets` — versiones deben venir de `expo install`, no manual.
+- Reanimated 4 requiere New Architecture (default en SDK 57, no desactivar).
 - `pnpm exec expo install` agrega paquetes a `dependencies` (incluidos jest/jest-expo/@types/jest): así quedó, no "reordenar".
-- Rutas tipadas de Expo Router activadas (`experiments.typedRoutes`): los tipos se generan en `.expo/types/` SOLO al correr `pnpm start` (el export no los regenera); si tsc falla por rutas, arrancar `pnpm start` una vez y detenerlo por PID.

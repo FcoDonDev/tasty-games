@@ -181,7 +181,7 @@ consejo que el propio autor daba a otros.
 | # | Decisión | Propuesta | Alternativas |
 |---|---|---|---|
 | **D1** | **Nombre del kit** | **`tasty-engine`** tal cual (módulo interno en `src/core/engine/`; si algún día se extrae al publicarlo, `@tasty-games/engine`) | (a) otro nombre evocador (`sweet-core`, `fuel`); (b) dejarlo sin nombre público (`src/core/engine/` solo) |
-| **D2** | **Convención del timestep** | Unificar en la convención **ADR 0014**: `advanceFixed(...)` devuelve `{state, events, leftoverMs}` — el state NO acumula sobrante. wakwak migra su `remainderMs`-en-estado a esta convención | (a) soportar ambas convenciones (doble API = sobreingeniería); (b) no extraer el timestep (dejar el while en cada juego) |
+| **D2** | **Convención del timestep** | Unificar en la convención **ADR 0014**: `advanceFixed(...)` devuelve `{state, events, leftoverMs}` — el state NO acumula sobrante. wakwak migra su `remainderMs`-en-estado a esta convención. **Política de catch-up explícita (a decidir con D2):** con `maxSteps` el tiempo sobre `stepMs×maxSteps` se DESCARTA (el juego va en cámara lenta bajo `1000/(stepMs×maxSteps)` FPS en vez de entrar en espiral) — documentar el umbral por juego y que el descarte es intencional | (a) soportar ambas convenciones (doble API = sobreingeniería); (b) no extraer el timestep (dejar el while en cada juego); (c) catch-up sin tope (riesgo espiral de la muerte) |
 | **D3** | **Puerto de presentación** | Contrato genérico tipado `RendererPort<S>` (createWorld/present/destroy) + puertos domain-specific POR JUEGO (`WakWakRenderer` extiende; robo-jump incorpora uno nuevo). El kit define la forma, no los adaptadores | (a) solo documentar el patrón (sin tipo base); (b) port único con snapshot genérico sin domain types (pieza dudosa) |
 | **D4** | **Hooks de runtime** | `useGameLoop` (rAF JS-thread + dt + guard stall + cancel) y `useAutoPause` (AppState/visibilitychange) en `src/core/engine/`. JS-thread por diseño: TODOS los engines corren en JS (coherente ADR 0010/0014; worklets quedan fuera del kit) | (a) dejar los 3 loops como están (sin extraer); (b) extraer solo useAutoPause (loop se toca menos) |
 | **D5** | **Input de dirección** | Un `src/core/engine/direction.ts` con máquina del gesto flotante + eje dominante + mapa de teclas INYECTABLE (thresholds por juego para respetar los umbrales afinados de wakwak 18/24 — PLAN-WAK-POLISH F2). Migrar wakwak + serpiente | (a) no extraer (duplicación aceptable); (b) inyectar también los perfiles completos |
@@ -194,6 +194,9 @@ consejo que el propio autor daba a otros.
 - `rng.ts`: `mulberry32(seed)` (closure) + `next(seed)` (transición serializable,
   forma robo-jump/serpiente) + `hashSeed(text)` + `levelSeed(base, level)`.
   UNA implementación del algoritmo, dos APIs derivadas del mismo core step.
+  Guía de uso: un stream por sistema (ej. reparto vs. spawn/decoración,
+  derivados con `levelSeed`/`hashSeed`) para que sumar una tirada en un
+  sistema no reordene la secuencia de otro (y no rompa sentinelas E2E).
 - `timestep.ts`: `advanceFixed(state, dtMs, { stepMs, maxSteps, step }) →
   { state, events, leftoverMs }` — puro, sin concepto de juego.
 - `port.ts`: `RendererPort<S>` (createWorld/present/destroy) + documentación
@@ -228,15 +231,23 @@ no del core del kit); sensores/tilt (robo-jump fase 2, ROADMAP).
 - [ ] `rng.ts` + tests de IGUALDAD DE SECUENCIAS contra las copias actuales:
       candear que `next(seed)` (forma serializable) y las closures producen
       las MISMAS series numéricas (misma semilla → misma secuencia).
+      **+ vectores golden fijos:** las primeras N salidas de `mulberry32(seed)`
+      y `hashSeed("…")` para 2-3 seeds hardcodeadas en el test — un refactor
+      que cambie el algoritmo rompe el test antes que los sentinelas E2E.
 - [ ] Migrar los 5 juegos a importar de `@/core/engine/rng` (memorice, solitario,
       wakwak, serpiente, robo-jump `randomNext`); borrar copias locales.
       Regla: sin API nueva — las seeds siguen llegando desde los `engine/` propios.
 - [ ] `direction.ts` + tests; migrar wakwak/controls.ts y serpiente/controls.ts
-      a thresholds/keys inyectables (los números NO cambian).
+      a thresholds/keys inyectables (los números NO cambian). Si hay buffer
+      de input (dirección pendiente), su expiración se mide en TIEMPO DE JUEGO
+      (ticks), no de reloj: no debe caducar durante pausa ni hit-stop.
 - [ ] `gameLoop.ts`: `useAutoPause` + `useGameLoop`; migrar las 3 pantallas
       (wakwak/serpiente/robo-jump) — el comportamiento debe quedar exacto.
       Test de regresión del caso RNGE (APRENDIZAJE §1): `stop()` no deja rAF
-      pendiente y `start()` tras `stop()` funciona.
+      pendiente y `start()` tras `stop()` funciona. **+ caso reanudación:** al
+      volver de pausa / pestaña oculta el primer frame NO entrega un dt
+      negativo ni gigante (se resetea el timestamp previo; el guard de stall
+      lo cubre) — test explícito con timestamps sintéticos.
 - [ ] `tickStats.ts` en `src/core/engine/` (migración de los dos stores).
 
 **Criterio de verde:** `pnpm typecheck` + `pnpm test` completo verde +
@@ -249,7 +260,9 @@ tests de cada juego + E2E completo. **Lock:** NADA nuevo (sin deps).
 ### Fase 2 — Runtime: timestep canónico (ADR 0014) + puerto formal
 
 - [ ] `timestep.ts`: `advanceFixed` puro + tests de cadencia (lección
-      GOTCHAS: dts de frame chicos 9×16ms Y pasos exactos + sobrante único).
+      GOTCHAS: dts de frame chicos 9×16ms Y pasos exactos + sobrante único)
+      **+ caso dt > stepMs×maxSteps:** corre exactamente `maxSteps` y descarta
+      el exceso según la política de catch-up de D2.
 - [ ] Migrar robo-jump: su `advance` interno pasa a consumir `advanceFixed`
       (comportamiento idéntico; `leftoverMs` ya es su contrato); formalizar
       `renderer/types.ts` con `RoboJumpRenderer` sobre su estrategia actual de
@@ -342,4 +355,17 @@ tests existentes de ambos + E2E completo. **Lock:** nada (cero deps nuevas).
 - (2026-10-29) Creado `APRENDIZAJE-ENGINE-KIT.md` (companion: teoría con
   fuentes Fiedler/Nystrom + autopsia RNGE por capítulo + cómo operan
   Unity/Godot/Bevy/Phaser + mapping a módulos del kit).
+- (2026-12-03) **Auditoría de `gamedev-skills/awesome-gamedev-agent-skills`**
+  (79 skills, Apache-2.0): NO se instala — 63 son de motores ajenos
+  (Godot/Unity/Unreal/Roblox…), las web son canvas/WebGL, cero RN/Reanimated,
+  ~30K chars de descripciones por sesión. No contradice ninguna decisión del
+  kit. Ideas incorporadas a este PLAN: política de catch-up explícita (D2,
+  `physics-tuning/references/timestep-and-ccd.md:38-44`), vectores golden del
+  PRNG y streams por sistema (`procedural-gen/SKILL.md:57-58,84`), test de
+  reanudación del rAF (`threejs-scene-setup/SKILL.md:101-105`), buffer de input
+  en tiempo de juego (`input-systems/SKILL.md:306`). Fuera del kit, para
+  juegos por turnos si se agrega undo (`puzzle/SKILL.md:41,85-88`): snapshot
+  de undo incluye estado del RNG; input bloqueado/encolado mientras se
+  animan eventos; test de propiedad mover→undo→hash ×1000. Destino al cierre:
+  README del kit / ROADMAP (undo) / UI-UX (juice por tiers, ≤3 flashes/s).
 - (pendiente) …
